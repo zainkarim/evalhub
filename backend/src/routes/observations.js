@@ -5,6 +5,7 @@ import { AC_OR_ADMIN, isViewOnly } from '../middleware/auth.js';
 import { HttpError, notFound } from '../middleware/errors.js';
 import { idParams, pagination, paged, validate } from '../middleware/validate.js';
 import { postponeSignUp } from '../lib/scheduling.js';
+import { courseTextFor, notify } from '../lib/notifications.js';
 
 const router = Router();
 
@@ -398,6 +399,22 @@ router.post('/:id/sign-off', validate(idParams, 'params'), async (req, res) => {
         [assessment.id],
       );
     }
+
+    // Tell the other party: "observer uploaded the signed observation" (and
+    // the reverse), or that the record is complete once both have signed.
+    const course = await courseTextFor(assessment.id, client);
+    const done = updated.status === 'completed';
+    await notify(client, {
+      teacherId: isObserver ? observation.observee_id : observation.observer_id,
+      type: done ? 'completed' : 'signed_off',
+      assessmentId: assessment.id,
+      observationId: observation.id,
+      body: done
+        ? `Both of you signed the observation for ${course}. The record is complete and can no longer be changed.`
+        : isObserver
+          ? `Your observer submitted and signed the observation for ${course}. Review it and sign off to confirm it took place.`
+          : `The observee signed off on the observation for ${course}. Your sign-off is still needed.`,
+    });
 
     await client.query('COMMIT');
   } catch (err) {

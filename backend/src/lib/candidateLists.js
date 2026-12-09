@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { query } from '../db/pool.js';
+import { courseTextFor, listReadyBody, notify } from './notifications.js';
 import { OBSERVER_CAPACITY, observerCommitmentsSql } from './observerCapacity.js';
 
 // Same query and parameters as POST /assessments/:id/candidates
@@ -88,6 +89,14 @@ export async function saveCandidateList(client, assessment, matching, actingUser
   }
   if (candidates.length > 0) {
     await client.query(`UPDATE assessments SET status = 'candidates_generated' WHERE id = $1`, [assessment.id]);
+    // The professor's one "list is ready" message; an empty list sends nothing
+    // (the committee gets the alert instead).
+    await notify(client, {
+      teacherId: assessment.teacher_id,
+      type: 'list_ready',
+      assessmentId: assessment.id,
+      body: listReadyBody(await courseTextFor(assessment.id, client), candidates.length),
+    });
   }
   return list;
 }

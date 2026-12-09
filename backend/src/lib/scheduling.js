@@ -1,4 +1,5 @@
 import { HttpError } from '../middleware/errors.js';
+import { courseTextFor, notify } from './notifications.js';
 
 // Locks one proposed date in for an assessment (#57). Both ways a date gets
 // chosen end here: the observer confirming it (POST /time-options/:id/confirm)
@@ -109,6 +110,23 @@ export async function lockInDate(client, { assessment, option, observerId }) {
     [assessment.id],
   );
 
+  const course = await courseTextFor(assessment.id, client);
+  const date = option.proposed_date;
+  await notify(client, {
+    teacherId: assessment.teacher_id,
+    type: 'date_confirmed',
+    assessmentId: assessment.id,
+    observationId: observation.id,
+    body: `Your observation for ${course} is scheduled for ${date}.`,
+  });
+  await notify(client, {
+    teacherId: observerId,
+    type: 'scheduled',
+    assessmentId: assessment.id,
+    observationId: observation.id,
+    body: `You are scheduled to observe ${course} on ${date}.`,
+  });
+
   return { option: confirmedRows[0], observation };
 }
 
@@ -132,7 +150,7 @@ export async function postponeSignUp(client, assessment, { userId, reason, notes
   const { rows: closedObservations } = await client.query(
     `UPDATE observations SET status = 'postponed'
       WHERE assessment_id = $1 AND status IN ('proposed', 'approved')
-      RETURNING id`,
+      RETURNING id, observer_id, scheduled_date`,
     [assessment.id],
   );
 
@@ -172,5 +190,25 @@ export async function postponeSignUp(client, assessment, { userId, reason, notes
       RETURNING *`,
     [assessment.id, notes],
   );
+
+  const closed = closedObservations[0];
+  const course = await courseTextFor(assessment.id, client);
+  const on = closed?.scheduled_date ? ` on ${closed.scheduled_date}` : '';
+  await notify(client, {
+    teacherId: assessment.teacher_id,
+    type: 'postponed',
+    assessmentId: assessment.id,
+    observationId: closed?.id ?? null,
+    body: `Your observation for ${course}${on} was postponed. A new attempt can be scheduled.`,
+  });
+  if (closed?.observer_id) {
+    await notify(client, {
+      teacherId: closed.observer_id,
+      type: 'postponed',
+      assessmentId: assessment.id,
+      observationId: closed.id,
+      body: `The observation of ${course}${on} was postponed.`,
+    });
+  }
   return { assessment: rows[0], observationId: closedObservations[0]?.id ?? null };
 }
