@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { pool, query } from '../db/pool.js';
 import { findTeacherConflict,  dayCodeFor } from '../lib/availability.js';
 import { lockInDate, postponeSignUp } from '../lib/scheduling.js';
+import { courseTextFor, notify } from '../lib/notifications.js';
 import { AC_OR_ADMIN, requireRole } from '../middleware/auth.js';
 import { HttpError, notFound } from '../middleware/errors.js';
 import { idParams, pagination, paged, validate } from '../middleware/validate.js';
@@ -1121,6 +1122,15 @@ router.post(
 
     const observation = observationRows[0];
 
+    const course = await courseTextFor(assessmentId);
+    await notify({ query }, {
+      teacherId: observerId,
+      type: 'scheduled',
+      assessmentId,
+      observationId: observation.id,
+      body: `You were selected to observe ${course}.`,
+    });
+
     // 6. Ready to proceed immediately; 'approved' is the existing DB status.
     // No AC review occurs. Rename this status when the SQL schema is updated.
     const { rows: updatedAssessmentRows } = await query(
@@ -1389,6 +1399,18 @@ for (const operation of ['withdraw', 'decline']) {
           throw new HttpError(409, 'conflict', 'This request is no longer open');
         }
 
+        // Who hears about it: on a withdraw, every observer whose open offer
+        // is closed; on a decline, the observee.
+        const { rows: affected } = await client.query(
+          `SELECT DISTINCT f.teacher_id
+             FROM time_option_offers f
+             JOIN assessment_time_options t ON t.id = f.option_id
+            WHERE t.assessment_id = $1
+              AND ($2::boolean OR f.teacher_id = $3)
+              AND f.status IN ('pending', 'accepted')`,
+          [assessmentId, withdrawing, actorTeacherId],
+        );
+
         const { rowCount: offersClosed } = await client.query(
           `WITH closed AS (
              UPDATE time_option_offers f
@@ -1414,6 +1436,25 @@ for (const operation of ['withdraw', 'decline']) {
         );
         if (!offersClosed) {
           throw new HttpError(409, 'conflict', 'There is no open request to close');
+        }
+
+        const course = await courseTextFor(assessmentId, client);
+        if (withdrawing) {
+          for (const { teacher_id: observerId } of affected) {
+            await notify(client, {
+              teacherId: observerId,
+              type: 'request_withdrawn',
+              assessmentId,
+              body: `The observation request for ${course} was withdrawn. No action is needed.`,
+            });
+          }
+        } else {
+          await notify(client, {
+            teacherId: assessment.teacher_id,
+            type: 'request_declined',
+            assessmentId,
+            body: `Your observation request for ${course} was declined. You can ask another observer.`,
+          });
         }
 
         await client.query('COMMIT');
@@ -1545,6 +1586,16 @@ router.post(
         );
 
         results.push({ teacherId, offered: offerRows.length });
+      }
+
+      const course = await courseTextFor(assessmentId, client);
+      for (const r of results.filter((item) => item.offered > 0)) {
+        await notify(client, {
+          teacherId: r.teacherId,
+          type: 'request_sent',
+          assessmentId,
+          body: `New observation request for ${course}. Confirm one of the dates or decline.`,
+        });
       }
 
       if (!results.some(r => r.offered > 0)) {
