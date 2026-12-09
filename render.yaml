@@ -1,0 +1,32 @@
+# Render Blueprint for the EvalHub API (free web service).
+# The database is Neon (free Postgres that does not expire); the frontend is on
+# Vercel. See README.md, "Deploying".
+services:
+  - type: web
+    name: evalhub-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci
+    # Migrations are idempotent (applied files are recorded), so running them on
+    # every start is safe. `npm start` is not used because it reads a .env file,
+    # which does not exist on Render.
+    startCommand: node src/db/migrate.js && node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL        # Neon connection string (pooled), set in the dashboard
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: CORS_ORIGIN         # the Vercel URL, e.g. https://evalhub.vercel.app
+        sync: false
+      - key: TRUST_PROXY
+        value: "true"
