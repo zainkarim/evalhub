@@ -7,6 +7,9 @@ eligible observers. The observee and observer agree on a date, the observer comp
 observation form in the app, and both sign it.
 
 - **Repository:** https://github.com/zainkarim/evalhub
+- **Live app:** https://evalhub-team08.vercel.app (sign in with a test account from section 5)
+- **Live API:** https://evalhub-api.onrender.com/api (health check: `/api/health`). On the free
+  tier the API sleeps when idle, so the first request after a pause can take 30–60 seconds.
 - **Team:** Senior Design Team 08. Faculty advisor: Prof. Priya Narayanasami
 - **Personas:** Assessment Committee (AC) member, Faculty (observee and observer, one login),
   Administrator, and two view-only reviewers (Department Head, Annual Review Committee)
@@ -120,7 +123,7 @@ The live deployment uses three free services. Do these steps in order, because e
 a URL from the step before it.
 
 ### 4.1 Database: Neon
-1. Create a free project at https://neon.tech (choose PostgreSQL 16).
+1. Create a free project at https://neon.tech. PostgreSQL 16 or newer works; the live deployment runs on Neon's default, 18.
 2. Copy the **pooled connection string**. It looks like
    `postgresql://USER:PASSWORD@ep-xxxx-pooler.REGION.aws.neon.tech/neondb?sslmode=require`.
 3. Load the schema and demo data **from your own machine**, using the local `backend/.env` from
