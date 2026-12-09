@@ -16,6 +16,20 @@ register(
     }`),
 )
 
+// The demo term (Fall 2026) ends on Dec 11, and the request step needs 4 class
+// meetings left. Pin the clock to Nov 2, 2026 (the date the demo is recorded
+// on) so this check doesn't start failing near the end of the term.
+const FIXED_NOW = new Date("2026-11-02T15:00:00").getTime()
+const RealDate = Date
+globalThis.Date = class extends RealDate {
+  constructor(...args) {
+    super(...(args.length ? args : [FIXED_NOW]))
+  }
+  static now() {
+    return FIXED_NOW
+  }
+}
+
 const store = new Map()
 globalThis.localStorage = {
   getItem: (key) => store.get(key) ?? null,
