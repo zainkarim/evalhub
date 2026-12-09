@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { THEME_STORAGE_KEY, THEME_VALUES, ThemeContext } from "./theme-context"
+import { BRIGHT_WARNING_STORAGE_KEY, THEME_STORAGE_KEY, THEME_VALUES, ThemeContext } from "./theme-context"
 
 const DARK_QUERY = "(prefers-color-scheme: dark)"
 // The browser toolbar colour (UTD Green, the same as --c-primary in light mode).
@@ -23,6 +23,23 @@ function writeStored(value) {
   }
 }
 
+// The dark-to-light warning is on by default; only an explicit "off" turns it off.
+function readBrightWarning() {
+  try {
+    return localStorage.getItem(BRIGHT_WARNING_STORAGE_KEY) !== "off"
+  } catch {
+    return true
+  }
+}
+
+function writeBrightWarning(on) {
+  try {
+    localStorage.setItem(BRIGHT_WARNING_STORAGE_KEY, on ? "on" : "off")
+  } catch {
+    // The choice just won't survive a reload.
+  }
+}
+
 function systemIsDark() {
   return window.matchMedia(DARK_QUERY).matches
 }
@@ -30,6 +47,7 @@ function systemIsDark() {
 export function ThemeProvider({ children }) {
   const [preference, setPreferenceState] = useState(readStored)
   const [systemDark, setSystemDark] = useState(systemIsDark)
+  const [brightWarning, setBrightWarningState] = useState(readBrightWarning)
 
   // Follow the OS only while the preference is "system". The cleanup removes the
   // listener when the preference changes or the provider unmounts.
@@ -60,14 +78,22 @@ export function ThemeProvider({ children }) {
     writeStored(value)
   }, [])
 
+  // What a preference would show right now ("system" asks the OS at call time).
+  const resolveFor = useCallback((value) => (value === "system" ? (systemIsDark() ? "dark" : "light") : value), [])
+
+  const setBrightWarning = useCallback((on) => {
+    setBrightWarningState(on)
+    writeBrightWarning(on)
+  }, [])
+
   // light -> dark -> system -> light ...
   const cycle = useCallback(() => {
     setPreference(THEME_VALUES[(THEME_VALUES.indexOf(preference) + 1) % THEME_VALUES.length])
   }, [preference, setPreference])
 
   const value = useMemo(
-    () => ({ preference, resolved, setPreference, cycle }),
-    [preference, resolved, setPreference, cycle],
+    () => ({ preference, resolved, setPreference, cycle, resolveFor, brightWarning, setBrightWarning }),
+    [preference, resolved, setPreference, cycle, resolveFor, brightWarning, setBrightWarning],
   )
 
   return <ThemeContext value={value}>{children}</ThemeContext>
