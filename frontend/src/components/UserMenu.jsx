@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { NavLink } from "react-router-dom"
+import { useTheme } from "../context/theme-context"
 import Button from "./ui/Button"
 
 // Avatar initials that open a small panel: who you are, your role, your own
@@ -14,6 +15,7 @@ function UserMenu({ name, role, initials, links = [], onSignOut }) {
   const wrapper = useRef(null)
   const trigger = useRef(null)
   const panelId = useId()
+  const { brightWarning, setBrightWarning } = useTheme()
 
   useEffect(() => {
     if (!open) return undefined
@@ -78,6 +80,19 @@ function UserMenu({ name, role, initials, links = [], onSignOut }) {
               ))}
             </ul>
           )}
+          {/* Display setting: ask before dark -> light (see ThemeToggle). On by default. */}
+          <label className="mt-3 flex items-start gap-3 border-t border-line pt-3 text-sm">
+            <input
+              type="checkbox"
+              checked={brightWarning}
+              onChange={(event) => setBrightWarning(event.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-primary-ink"
+            />
+            <span>
+              <span className="font-medium text-ink">Warn before light mode</span>
+              <span className="block text-muted">Ask before the screen switches from dark to light. For light-sensitive users.</span>
+            </span>
+          </label>
           <Button variant="secondary" size="sm" fullWidth className="mt-4" onClick={onSignOut}>
             Sign out
           </Button>

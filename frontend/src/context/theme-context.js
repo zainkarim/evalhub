@@ -5,6 +5,10 @@ import { createContext, useContext } from "react"
 export const THEME_STORAGE_KEY = "evalhub-theme"
 export const THEME_VALUES = ["light", "dark", "system"]
 
+// Whether to ask before the page switches from dark to light (a sudden jump in
+// brightness), for light-sensitive users. On unless the person turns it off.
+export const BRIGHT_WARNING_STORAGE_KEY = "evalhub-bright-warning"
+
 export const ThemeContext = createContext(null)
 
 export function useTheme() {

@@ -7,6 +7,7 @@ import { useModalDialog } from "./useModalDialog"
 // layer). The open/close/exit-animation lifecycle is in useModalDialog. Focus
 // starts on Cancel, the safe choice, even for a danger confirm. The dim layer is
 // pointer-events-none so a click on the transparent <dialog> is a backdrop click.
+// `children` (optional) renders under the description, e.g. a "don't ask again" box.
 function ConfirmDialog({
   open,
   title,
@@ -17,6 +18,7 @@ function ConfirmDialog({
   loading = false,
   onConfirm,
   onCancel,
+  children,
 }) {
   const cancelRef = useRef(null)
   const titleId = useId()
@@ -66,6 +68,7 @@ function ConfirmDialog({
                 {description}
               </p>
             )}
+            {children}
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button ref={cancelRef} variant="secondary" disabled={loading} onClick={onCancel}>
                 {cancelLabel}
