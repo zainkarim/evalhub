@@ -38,9 +38,10 @@ localStorage. This is useful for UI work, but a real deployment uses the backend
 
 ## 2. Prerequisites
 
-### Hardware
+### Hardware and operating system
 Any machine that can run Node.js and Docker: 4 GB RAM and 2 GB of free disk space are enough.
-For hosting, the free tiers of Render, Neon and Vercel are sufficient.
+Development works on macOS, Windows (PowerShell or WSL) and Linux. For hosting, the free tiers
+of Render, Neon and Vercel are sufficient.
 
 ### Software
 
@@ -221,15 +222,22 @@ npm run check:requests
 
 ## 8. Known deployment considerations
 
-- **Demo data is tied to Fall 2026 (Aug 17 – Dec 11, 2026).** A request needs at least 4 future
-  class meetings, so near or after the end of the term the date step has too few dates and the
-  request can't be sent. To demo the full workflow, set the computer's date back (for example to
-  Monday, Nov 2, 2026), reset the data (section 3, "Reset"), record, and then turn automatic
-  time back on. Push to Git before changing the clock, because GitHub may refuse connections
-  while the clock is wrong. The app reads "today" from the computer in mock mode and from the
-  server with the real backend. A deployed server can't have its clock changed, so on the
-  live site use the AC's Cycle page to set the term's deadlines and choose dates within the
-  remaining meetings.
+- **Demo data is tied to Fall 2026 (Aug 17 – Dec 11, 2026).** Sending an observation request
+  needs at least 4 future class meetings, so near or after the end of the term that step has
+  too few dates and the request can't be sent. Every other step works on any date.
+  - **Live site:** uses the real date. To demo sign-off without scheduling first, the live
+    database has an observation that has already taken place (CS 4485.001, Dec 4, 2026), with
+    every criterion answered and no signatures yet. Sign in as the observer,
+    `professor.d@example.edu`, then as the observee, `professor.f@example.edu`.
+  - **Local mock mode** (frontend with no `VITE_API_URL`): you can set the computer's date back
+    (for example to Monday, Nov 2, 2026), click **Reset demo data** on the login page, and run
+    the whole workflow. Turn automatic time back on afterwards. `npm run check:mock` pins its
+    clock the same way.
+  - **Do not change the clock for the live site.** Browsers reject HTTPS certificates when the
+    computer's date is before they were issued, so the site stops loading, and the server keeps
+    the real date anyway. The same applies to pushing to GitHub.
+  - **Long-term fix:** seed a later term with its own sections, or import the next semester
+    with `npm run import:coursebook`.
 - **Render free tier sleeps** after about 15 minutes without traffic. The first request after
   that can take 30–60 seconds while the service starts. Open `/api/health` before a demo to wake it.
 - **`VITE_API_URL` is read when the frontend is built.** Redeploy on Vercel after changing it.
