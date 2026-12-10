@@ -226,9 +226,10 @@ npm run check:requests
   needs at least 4 future class meetings, so near or after the end of the term that step has
   too few dates and the request can't be sent. Every other step works on any date.
   - **Live site:** uses the real date. To demo sign-off without scheduling first, the live
-    database has an observation that has already taken place (CS 4485.001, Dec 4, 2026), with
+    database has an observation that has already taken place (CS 3354.001, Dec 7, 2026), with
     every criterion answered and no signatures yet. Sign in as the observer,
-    `professor.d@example.edu`, then as the observee, `professor.f@example.edu`.
+    `professor.g@example.edu` (Elena Petrova), then as the observee, `ac@example.edu` (David
+    Okafor). A completed, signed example is CS 4485.001 (`professor.d@` / `professor.f@`).
   - **Local mock mode** (frontend with no `VITE_API_URL`): you can set the computer's date back
     (for example to Monday, Nov 2, 2026), click **Reset demo data** on the login page, and run
     the whole workflow. Turn automatic time back on afterwards. `npm run check:mock` pins its
